@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buku Kejutan FINAL & DYNAMIC - Progress Bar Loading</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,400&family=Dancing+Script:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* === Variabel Proporsi Buku === */
+        :root {
+            --item-height: 600px; 
+            --item-width: 450px; 
+            --pink: #ff69b4; 
+            --dark-pink: #e35a9f; 
+            --light-pink: #ffe0f0; 
+            --off-white: #f8f8f8; 
+            --open-width: calc(2 * var(--item-width)); 
+            --loading-duration: 3s; /* Durasi animasi loading */
+        }
+
+        /* === Gaya Dasar & Latar Belakang === */
+        body {
+            font-family: 'Cormorant Garamond', serif; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #fce4ec 0%, #f8bbd0 100%); 
+            color: #4a4a4a;
+            overflow: hidden; 
+            perspective: 1500px; 
+        }
+
+        /* ------------------------------------------------ */
+        /* === PROGRESS BAR LOADING SCREEN STYLES (UPDATED) === */
+        /* ------------------------------------------------ */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #fce4ec 0%, #f8bbd0 100%);
+            z-index: 1010; 
+            display: none; 
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 1s ease-out;
+        }
+
+        .loading-container {
+            width: 80%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        /* Kontainer Luar Bar */
+        .progress-bar-container {
+            width: 100%;
+            height: 30px;
+            background-color: white;
+            border: 2px solid var(--pink);
+            border-radius: 15px;
+            overflow: visible; /* Penting agar hati tidak terpotong */
+            position: relative;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Bar Pengisi */
+        .progress-bar {
+            height: 100%;
+            width: 0; 
+            background: linear-gradient(to right, #ff80ab, var(--dark-pink));
+            transition: width 0.1s linear; 
+            animation: fillBar var(--loading-duration) linear forwards; 
+        }
+
+        /* Ikon Hati di Ujung Bar (Diperbarui agar Timbul) */
+        .heart-indicator {
+            position: absolute;
+            top: 50%; 
+            left: 0;
+            font-size: 2.2em; 
+            color: var(--pink);
+            /* Transform diperbarui agar tidak mengganggu animasi moveHeart */
+            transform: translate(-50%, -50%); 
+            transition: transform 0.1s linear; 
+            z-index: 1; 
+            
+            /* Background untuk efek timbul */
+            background-color: white; 
+            border-radius: 50%; 
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2); 
+            display: flex; 
+            justify-content: center;
+            align-items: center;
+            width: 40px; 
+            height: 40px; 
+            box-sizing: border-box; 
+
+            animation: moveHeart var(--loading-duration) linear forwards, 
+                       pulseHeart 0.8s infinite alternate; 
+        }
+
+        /* Teks Loading */
+        .loading-text {
+            font-family: 'Anton', sans-serif;
+            color: var(--dark-pink);
+            font-size: 1.5em;
+            margin-top: 20px;
+            letter-spacing: 0.1em;
+        }
+        
+        /* Animasi Pengisian Bar */
+        @keyframes fillBar {
+            from { width: 0%; }
+            to { width: 100%; }
+        }
+
+        /* Animasi Pergerakan Hati */
+        @keyframes moveHeart {
+            0% { left: 0%; }
+            100% { left: 100%; }
+        }
+        
+        /* Animasi Detak Jantung Hati */
+        @keyframes pulseHeart {
+            /* Pastikan transform:translate(-50%, -50%) disertakan agar posisinya tetap benar */
+            from { transform: translate(-50%, -50%) scale(1); }
+            to { transform: translate(-50%, -50%) scale(1.15); }
+        }
+
+
+        /* ------------------------------------------------ */
+        /* === INTRO SCREEN & BUKU STYLES (SAMA) === */
+        /* ------------------------------------------------ */
+        #intro-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #fce4ec 0%, #f8bbd0 100%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            opacity: 1; 
+            transition: opacity 1s ease-out;
+        }
+        
+        .intro-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            animation: float 4s ease-in-out infinite; 
+        }
+        
+        .intro-text-top {
+            font-family: 'Dancing Script', cursive;
+            font-size: 3.5em;
+            color: var(--dark-pink);
+            margin-bottom: 20px;
+            text-shadow: 1px 1px 5px rgba(255, 255, 255, 0.7);
+        }
+
+        .gift-image-container {
+            width: 300px; 
+            height: 300px; 
+            overflow: hidden;
+            border-radius: 15px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .gift-image-container img {
+            content: url('fotojet-2jpg-20240221023715.webp'); 
+            width: 100%;
+            height: 100%;
+            object-fit: cover; 
+        }
+
+        .intro-text-bottom {
+            font-family: 'Anton', sans-serif;
+            font-size: 1.2em;
+            color: #fff;
+            background-color: var(--dark-pink);
+            padding: 8px 15px;
+            border-radius: 5px;
+            margin-top: 30px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s;
+        }
+
+        .intro-text-bottom:hover {
+            transform: scale(1.05);
+        }
+
+        @keyframes float {
+            0% { transform: translatey(0px); }
+            50% { transform: translatey(-20px); }
+            100% { transform: translatey(0px); }
+        }
+        
+        .center-stage {
+            position: absolute; 
+            top: 50%;
+            left: 71%; 
+            width: var(--open-width); 
+            height: var(--item-height); 
+            transform: translate(-50%, -50%); 
+            display: none; 
+        }
+
+        h3, h4, .message {
+            font-family: 'Dancing Script', cursive;
+            font-weight: 700;
+            color: var(--pink); 
+        }
+        h3 { font-size: 2.2em; margin-bottom: 0.5em; }
+        h4 { font-size: 1.8em; margin-bottom: 1em; }
+        .message { font-size: 2.5em; line-height: 1.2; }
+        .page-content p {
+            font-style: italic; 
+            font-size: 1.1em;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        /* Gaya Sampul Depan & Belakang */
+        .pink-cover-front {
+            background-image: url('happy-birthday-pink-design-template-eef71f9b5ef77f1ce4469b1709157db7_screen.jpg'); 
+            background-size: cover; 
+            background-position: center; 
+            background-repeat: no-repeat;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end; 
+            align-items: center;
+            padding: 10%; 
+            box-sizing: border-box;
+        }
+        .cover-text {
+            font-family: 'Anton', sans-serif;
+            font-size: 2em;
+            letter-spacing: 0.1em;
+            color: white; 
+            background-color: rgba(255, 105, 180, 0.7); 
+            padding: 5px 15px;
+            border-radius: 5px;
+            text-shadow: 1px 1px #d81b60;
+            margin-bottom: 15px; 
+        }
+        .pink-cover-back {
+            background-color: var(--dark-pink); 
+            display: flex;
+            flex-direction: column; 
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 10; 
+        }
+
+        .cake-image {
+            content: url('image/835bde98adc4306ec4e1539756cd074d.jpg'); 
+            width: 80%; 
+            max-width: 300px; 
+            height: auto;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+        }
+        .page-content .additional-photo {
+    width: 70%; /* Ukuran 70% dari lebar halaman */
+    max-height: 200px; /* Batasi tingginya */
+    object-fit: cover;
+    border-radius: 10px;
+    margin-top: 25px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    border: 3px solid var(--light-pink); /* Bingkai kecil */
+}
+        
+        /* Gaya Foto Kenangan (Sama) */
+        .photo-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr; 
+            grid-template-rows: 1fr 1fr; 
+            gap: 30px;
+            width: 100%;
+            height: 100%;
+            padding: 40px;
+            box-sizing: border-box;
+            background-color: var(--off-white);
+            overflow: hidden;
+        }
+        .photo-container {
+             width: 100%;
+             height: 100%;
+             display: flex;
+             flex-direction: column;
+             justify-content: center;
+             align-items: center;
+             padding: 10px;
+             box-sizing: border-box;
+             text-align: center;
+        }
+
+        .photo-grid img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 8px;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s;
+        }
+
+        .photo-grid img:hover {
+            transform: scale(1.05);
+        }
+
+        /* Gaya Balik Halaman (Sama) */
+        .book-container { position: absolute; width: var(--item-width); height: 100%; transform-style: preserve-3d; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); transform: translateX(0); }
+        
+        .click-area { position: fixed; top: 0; height: 100vh; width: 50vw; z-index: 100; opacity: 0; transition: opacity 0.3s; }
+        .click-left { left: 0; cursor: w-resize; }
+        .click-right { right: 0; cursor: e-resize; }
+        .book-open .click-area { opacity: 1; }
+        .book-container:not(.cover-open) ~ .click-left { cursor: default; display: none; }
+        .book-container.final-flip ~ .click-right { cursor: default; display: none; } 
+
+        .page { position: absolute; width: 100%; height: 100%; border-radius: 5px; transform-style: preserve-3d; transform-origin: left center; transition: transform 1.2s ease-in-out, z-index 0s 0s; backface-visibility: hidden; box-shadow: 0 0 10px rgba(0, 0, 0, 0.05); }
+        .page-content { position: absolute; width: 100%; height: 100%; padding: 10%; box-sizing: border-box; text-align: center; backface-visibility: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .page-back { transform: rotateY(180deg); padding: 0; }
+        
+        .final-page { z-index: 5; background-color: #333; } 
+        .memory-page { z-index: 10; background-color: var(--light-pink); } 
+        .white-card { z-index: 20; background-color: #fff; } 
+        .pink-cover { z-index: 30; background-color: var(--pink); } 
+        
+        .final-page .page-content { background-color: #333; color: white; }
+        
+        .white-card .page-content.white-card-front { background-color: #fff; }
+        .white-card .page-content.page-back { background-color: var(--off-white); } 
+
+        .book-container.cover-open .pink-cover { transform: rotateY(-180deg); z-index: 5; } 
+        .book-container.page-open .white-card { transform: rotateY(-180deg); z-index: 6; } 
+        .book-container.page-open .pink-cover { transform: rotateY(-180deg); z-index: 5; }
+        .book-container.final-flip .memory-page { transform: rotateY(-180deg); z-index: 7; } 
+        .book-container.final-flip .white-card { transform: rotateY(-180deg); z-index: 6; }
+        .book-container.final-flip .pink-cover { transform: rotateY(-180deg); z-index: 5; }
+        
+        /* === EFEK PARTIKEL (Sama) === */
+        .particle-container { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; overflow: hidden; z-index: 99; }
+        .particle { position: absolute; animation: fallFadeRotate var(--duration) ease-out forwards; font-size: var(--size); opacity: 0; color: var(--particle-color, var(--pink)); text-shadow: 0 0 5px rgba(255, 255, 255, 0.5); }
+        @keyframes fallFadeRotate {
+            0% { transform: translate(var(--start-x), var(--start-y)) scale(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            100% { transform: translate(var(--end-x), var(--end-y)) scale(var(--end-scale)) rotate(var(--end-rotate)); opacity: 0; }
+        }
+        .particle.butterfly { filter: hue-rotate(var(--hue-rotate)) brightness(1.2); animation: flyOutFade var(--duration) ease-out forwards; }
+        @keyframes flyOutFade {
+            0% { transform: translate(var(--start-x), var(--start-y)) scale(0.5) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            100% { transform: translate(var(--end-x), var(--end-y)) scale(var(--end-scale)) rotate(var(--end-rotate)); opacity: 0; }
+        }
+    </style>
+</head>
+<body onload="setupContent()"> 
+    
+    <div id="loading-screen">
+        <div class="loading-container">
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+                <div class="heart-indicator" id="heartIndicator">💖</div>
+            </div>
+            <div class="loading-text">MEMUAT CINTA KITA...</div>
+        </div>
+    </div>
+    <div id="intro-screen">
+        <div class="intro-content" onclick="handleIntroClick()">
+            <div class="intro-text-top">Selamat Datang!</div>
+            
+            <div class="gift-image-container">
+                <img src="fotojet-2jpg-20240221023715.webp" alt="Kotak Kado Ulang Tahun">
+            </div>
+
+            <div class="intro-text-bottom">KLIK KADO INI SEKARANG!</div>
+        </div>
+    </div>
+    <div class="click-area click-left" onclick="handleFlipBack()"></div>
+    <div class="click-area click-right" onclick="handleFlipForward()"></div>
+
+    <div class="center-stage" id="center-stage">
+        
+        <div class="book-container" id="book-container">
+            
+            <div class="page final-page" id="final-page">
+                <div class="page-content">
+                    <h3>SURAT CINTA TERAKHIR: KADO HATI ❤️</h3>
+                    <p style="text-align: center;">Sayangku **[NAMA]**, di usiamu yang ke-22, kamu telah berhasil melewati semua kejutan ini!</p>
+                    <p>Kejutan ini membuktikan betapa kuatnya memori, kesabaran, dan fokusmu terhadap hubungan kita. Kado terbaik yang bisa kuberikan padamu adalah janji: **Janji untuk selalu mencintai, mendukung, dan menjadikanmu orang yang paling bahagia di dunia.**</p>
+                    <p style="text-align: center;">**Cinta kita adalah kado yang tak akan pernah habis.**</p>
+                    <p style="text-align: right; font-style: normal;">— Selalu milikmu, **[NAMA PASANGAN]**</p>
+                </div>
+                <div class="page-content page-back"></div>
+            </div>
+
+            <div class="page memory-page" id="memory-page">
+                <div class="page-content photo-container">
+                    <h4>Kenangan Bersama Kita: Bagian 1/2</h4>
+                    <div class="photo-grid">
+                        <img src="image/photo_2025-12-02_21-38-26.jpg" alt="Foto Kenangan 1">
+                        <img src="image/photo_2025-12-02_21-49-37.jpg" alt="Foto Kenangan 2">
+                        <img src="image/photo_2025-12-02_21-49-40.jpg" alt="Foto Kenangan 3">
+                        <img src="image/photo_2025-12-02_21-49-43.jpg" alt="Foto Kenangan 4">
+                    </div>
+                    <p style="font-size: 0.9em; color:var(--dark-pink); font-style: normal; margin-top: 15px;">(Klik kanan di mana saja untuk melihat Foto 5-8!)</p>
+                </div>
+                
+                <div class="page-content page-back photo-container">
+                    <h4>Kenangan Bersama Kita: Bagian 2/2</h4>
+                    <div class="photo-grid">
+                        <img src="image/photo_2025-12-02_21-49-49.jpg" alt="Foto Kenangan 5">
+                        <img src="image/photo_2025-12-02_21-49-53.jpg" alt="Foto Kenangan 6">
+                        <img src="image/photo_2025-12-02_21-49-57.jpg" alt="Foto Kenangan 7">
+                        <img src="image/photo_2025-12-02_21-50-00.jpg" alt="Foto Kenangan 8">
+                    </div>
+                    <p style="font-size: 0.9em; color:var(--dark-pink); font-style: normal; margin-top: 15px;">(Klik kanan di mana saja untuk membuka Kado Terakhir!)</p>
+                </div> 
+            </div>
+            
+            <div class="page white-card" id="white-card">
+    <div class="page-content white-card-front">
+        <div class="message">Selamat Ulang Tahun, [NAMA]!</div>
+        <p>Di usiamu yang ke-22 ini, aku ingin membuka lembaran baru bersamamu. Buku ini melambangkan kisah kita yang akan terus kita tulis. Semoga setiap halaman ke depan penuh dengan tawa, impian yang tercapai, dan cinta yang tak terbatas.</p>
+        
+        <img src="image/photo_2025-12-02_21-32-10.jpg" alt="Foto Kejutan" class="additional-photo">
+        <p style="margin-top: 15px; font-size: 0.9em; color:var(--dark-pink); font-style: normal;">(Klik kanan di mana saja untuk melihat Kenangan kita!)</p>
+    </div>
+    <div class="page-content page-back">
+        <h4 style="color: var(--dark-pink);">Prolog Kenangan Terindah Kita ✨</h4>
+        <p>Saat itu adalah hari yang tak terlupakan. Semua berawal dari sini! Kisah-kisah kecil, momen-momen lucu, dan kesulitan yang kita lewati bersama telah membentuk kita menjadi tim yang tak terkalahkan.</p>
+        <p style="color:#a82e82; font-style: italic; margin-top: 15px;">Balik halaman ini untuk melihat 8 cuplikan kenangan terbaik kita. Siap-siap baper ya! 😉</p>
+        <p style="margin-top: 30px; font-size: 0.9em; color:var(--dark-pink); font-style: normal;">(Klik kanan di mana saja untuk melihat Foto-foto Kenangan!)</p>
+    </div> 
+</div>
+
+            <div class="page pink-cover" id="pink-cover">
+                <div class="page-content pink-cover-front">
+                        <p style="font-size: 0.4em; margin-top: 20px;">Klik kanan di mana saja untuk membuka kado.</p>
+                </div>
+                
+                <div class="page-content page-back pink-cover-back">
+                    <img src="image/835bde98adc4306ec4e1539756cd074d.jpg" alt="Kue Ulang Tahun Pink" class="cake-image">
+                    <p style="font-size: 1.1em; color:white; margin-top: 15px;">Semoga hari ini penuh kebahagiaan! 🎂</p>
+                    <p style="font-size: 0.9em; color:white; margin-top: 15px;">(Klik kanan di mana saja untuk melanjutkan!)</p>
+                </div> 
+            </div>
+            
+        </div>
+    </div>
+
+    <div class="particle-container" id="particle-container"></div>
+
+    <script>
+        // === SCRIPT JAVASCRIPT ===
+        let currentStage = 1; 
+        const container = document.getElementById('book-container');
+        const body = document.body;
+        const particleContainer = document.getElementById('particle-container');
+        const introScreen = document.getElementById('intro-screen');
+        const loadingScreen = document.getElementById('loading-screen');
+        const centerStage = document.getElementById('center-stage');
+        const progressBar = document.getElementById('progressBar');
+        const heartIndicator = document.getElementById('heartIndicator');
+
+        // Ganti dengan nama yang Anda inginkan
+        let userName = "NIKE"; 
+        let partnerName = "GABRIEL";
+        
+        const MAX_STAGE = 4;
+        const LOADING_TIME_MS = 3000; // 3 detik
+
+        // FUNGSI BARU: Mengatur konten di awal
+        function setupContent() {
+            // Memuat konten placeholder (nama) di awal
+            updateContent('.white-card .message', '\\[NAMA\\]', userName.toUpperCase());
+            updateContent('.final-page .page-content', '\\[NAMA\\]', userName);
+            updateContent('.final-page .page-content', '\\[NAMA PASANGAN\\]', partnerName);
+            
+            // Set durasi CSS Transition/Animation sesuai JS
+            progressBar.style.transition = `width ${LOADING_TIME_MS}ms linear`;
+            heartIndicator.style.transition = `left ${LOADING_TIME_MS}ms linear`;
+        }
+
+        // FUNGSI DIPERBARUI: Menangani klik dari Intro Screen ke Loading Screen
+        function handleIntroClick() {
+            // 1. Hilangkan Intro Screen
+            introScreen.style.opacity = '0';
+            
+            setTimeout(() => {
+                introScreen.style.display = 'none';
+                
+                // 2. Tampilkan Loading Screen
+                loadingScreen.style.display = 'flex';
+                // Panggil opacity di frame berikutnya agar transisi berjalan
+                setTimeout(() => { 
+                    loadingScreen.style.opacity = '1'; 
+                    // Mulai animasi progress bar (Set lebar dan posisi hati ke 100%)
+                    progressBar.style.width = '100%';
+                    heartIndicator.style.left = '100%';
+                }, 10); 
+
+                // 3. Tunda tampilan Buku sampai loading selesai
+                setTimeout(() => {
+                    // 4. Hilangkan Loading Screen
+                    loadingScreen.style.opacity = '0';
+                    
+                    setTimeout(() => {
+                        loadingScreen.style.display = 'none';
+                        
+                        // 5. Tampilkan Buku
+                        centerStage.style.display = 'block';
+                        updateBookStateClass(); 
+                    }, 1000); // Tunggu 1 detik agar efek fade-out loading selesai
+
+                }, LOADING_TIME_MS + 100); // Tunggu waktu loading + sedikit buffer
+            }, 1000); // Tunggu 1 detik agar efek fade-out intro selesai
+        }
+
+
+        // Fungsi utilitas untuk mengganti placeholder [NAMA]
+        function updateContent(selector, find, replace) {
+            const el = document.querySelector(selector);
+            if (el) {
+                const regex = new RegExp(find, 'g'); 
+                el.innerHTML = el.innerHTML.replace(regex, replace);
+            }
+        }
+
+
+        function updateBookStateClass() {
+             if (currentStage > 1) {
+                 body.classList.add('book-open');
+             } else {
+                 body.classList.remove('book-open');
+             }
+             // Mengatur kursor pada stage terakhir (stage 4)
+             document.querySelector('.click-right').style.cursor = (currentStage === MAX_STAGE) ? 'default' : 'e-resize';
+             document.querySelector('.click-left').style.cursor = (currentStage === 1) ? 'default' : 'w-resize';
+        }
+
+        // FUNGSI PEMBUAT PARTIKEL (Sama)
+        function createParticle(type) {
+            const particle = document.createElement('div');
+            particle.classList.add('particle');
+            
+            if (type === 'love') {
+                particle.innerHTML = '💖';
+                particle.style.setProperty('--particle-color', 'var(--pink)');
+            } else if (type === 'butterfly') {
+                particle.innerHTML = '🦋';
+                particle.classList.add('butterfly');
+                particle.style.setProperty('--particle-color', `hsl(${Math.random() * 360}, 70%, 70%)`); 
+                particle.style.setProperty('--hue-rotate', `${Math.random() * 360}deg`);
+            }
+
+            const startX = Math.random() * window.innerWidth + 'px';
+            const startY = -Math.random() * 50 - 20 + 'px'; 
+            const endX = (Math.random() - 0.5) * window.innerWidth * 1.5 + 'px';
+            const endY = window.innerHeight * 1.2 + 'px'; 
+            const size = Math.random() * 20 + 15 + 'px';
+            const duration = Math.random() * 3 + 4 + 's';
+            const endRotate = Math.random() * 720 - 360 + 'deg';
+            const endScale = Math.random() * 0.5 + 0.8;
+
+            particle.style.setProperty('--start-x', startX);
+            particle.style.setProperty('--start-y', startY);
+            particle.style.setProperty('--end-x', endX);
+            particle.style.setProperty('--end-y', endY);
+            particle.style.setProperty('--size', size);
+            particle.style.setProperty('--duration', duration);
+            particle.style.setProperty('--end-rotate', endRotate);
+            particle.style.setProperty('--end-scale', endScale);
+
+            particleContainer.appendChild(particle);
+
+            particle.addEventListener('animationend', () => {
+                particle.remove();
+            });
+        }
+
+        // FUNGSI BALIK MAJU (FLIP FORWARD)
+        function handleFlipForward() {
+            let particleType = 'love'; 
+            
+            if (currentStage === 1) {
+                container.classList.add('cover-open');
+                currentStage = 2; 
+                particleType = 'love'; 
+            } else if (currentStage === 2) {
+                container.classList.add('page-open');
+                currentStage = 3; 
+                particleType = 'butterfly'; 
+            } else if (currentStage === 3) {
+                container.classList.add('final-flip'); 
+                currentStage = 4; 
+                particleType = 'love'; 
+            } else {
+                return; // Sudah di halaman terakhir (Stage 4)
+            }
+
+            if (currentStage > 1) {
+                const numParticles = 15;
+                for (let i = 0; i < numParticles; i++) {
+                    setTimeout(() => {
+                        createParticle(particleType);
+                    }, i * 100); 
+                }
+            }
+            updateBookStateClass();
+        }
+
+        // FUNGSI BALIK MUNDUR (FLIP BACKWARD)
+        function handleFlipBack() {
+            if (currentStage === 4) {
+                container.classList.remove('final-flip');
+                currentStage = 3;
+            } else if (currentStage === 3) {
+                container.classList.remove('page-open');
+                currentStage = 2;
+            } else if (currentStage === 2) {
+                container.classList.remove('cover-open');
+                currentStage = 1;
+            } else {
+                return; // Sudah di halaman pertama
+            }
+            updateBookStateClass();
+        }
+    </script>
+</body>
+</html>
